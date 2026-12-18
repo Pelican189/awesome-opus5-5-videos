@@ -1,0 +1,9 @@
+# Your comps. One per line:
+#   Comp name: Unit, Unit, Unit, ... | carry: Unit | items: Item, Item, Item
+# "carry" and "items" are optional. Names can be slightly off; the app fixes small typos.
+# Copy the comps you like from MetaTFT / tactics.tools / Mobalytics each patch.
+# Lines starting with # are ignored. Your comps show up with a green "yours" tag,
+# next to the comps the app builds from the set's traits.
+#
+# Example (replace with real units from the current set):
+# Sorcerer Lux: Ana, Eli, Ivy, Lux, Oz, Gus, Dee, Pip | carry: Lux | items: Jeweled Gauntlet, Rabadon's Deathcap, Blue Buff

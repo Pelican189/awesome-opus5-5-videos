@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TFT Companion</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --line: #2a313c; --text: #e6edf3; --dim: #8b949e;
+    --gold: #f2c14e; --good: #3fb950; --warn: #d29922; --bad: #f85149; --accent: #58a6ff;
+    --c1: #9aa4af; --c2: #3fb950; --c3: #3b8eea; --c4: #b072ff; --c5: #f2c14e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, "Segoe UI", sans-serif; }
+  header { display: flex; gap: 22px; align-items: center; padding: 10px 18px; background: var(--panel);
+           border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
+  .stat { display: flex; flex-direction: column; }
+  .stat b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .gold b { color: var(--gold); }
+  .hp input { width: 64px; font-size: 20px; font-weight: 700; background: transparent; color: var(--text);
+              border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+  .spacer { flex: 1; }
+  .reader { font-size: 13px; color: var(--dim); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); }
+  .dot.ok { background: var(--good); } .dot.wait { background: var(--warn); } .dot.err { background: var(--bad); }
+  button, select { background: #21262d; color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+                   padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; padding: 14px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  h2 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+  h3 { margin: 0; font-size: 17px; }
+  .tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .tip { padding: 9px 11px; border-radius: 8px; background: #1c2230; border-left: 4px solid var(--accent); }
+  .tip.p0 { border-color: #ff7b72; background: #2a1a1d; } .tip.p1 { border-color: var(--good); }
+  .tip.p2 { border-color: var(--accent); } .tip.p3 { border-color: var(--dim); }
+  .tip .t { font-weight: 600; font-size: 16px; } .tip .w { color: var(--dim); font-size: 13px; }
+  .pivot { background: #2a1a1d; border: 1px solid #ff7b72; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .units { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .unit { display: flex; align-items: center; gap: 5px; padding: 3px 8px 3px 3px; border-radius: 6px;
+          background: #0f141b; border: 1px solid var(--line); font-size: 13px; opacity: .55; }
+  .unit.have { opacity: 1; border-color: var(--good); }
+  .unit.carry { box-shadow: 0 0 0 1px var(--gold) inset; }
+  .unit img, .it img { width: 26px; height: 26px; border-radius: 4px; object-fit: cover; }
+  .cost1 { border-left: 3px solid var(--c1); } .cost2 { border-left: 3px solid var(--c2); } .cost3 { border-left: 3px solid var(--c3); }
+  .cost4 { border-left: 3px solid var(--c4); } .cost5, .cost6 { border-left: 3px solid var(--c5); }
+  .score { font-size: 12px; color: var(--dim); }
+  .bar { height: 6px; background: #0f141b; border-radius: 3px; overflow: hidden; margin: 6px 0 2px; }
+  .bar i { display: block; height: 100%; background: var(--good); }
+  .small { font-size: 13px; color: var(--dim); }
+  .alts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .alt { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--line);
+         border-radius: 6px; cursor: pointer; font-size: 14px; }
+  .alt:hover { border-color: var(--accent); }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #263041; color: var(--dim); }
+  .tag.yours { background: #1f3d2a; color: var(--good); }
+  .shop { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .slot { border: 1px solid var(--line); border-radius: 8px; padding: 6px; text-align: center; font-size: 13px; min-height: 74px; }
+  .slot.buy { border-color: var(--good); background: #13261a; }
+  .slot.maybe { border-color: var(--warn); border-style: dashed; }
+  .slot.skip { opacity: .6; }
+  .verdict { font-size: 11px; font-weight: 700; letter-spacing: .05em; }
+  .buy .verdict { color: var(--good); } .maybe .verdict { color: var(--warn); } .skip .verdict { color: var(--dim); }
+  .slot img { width: 36px; height: 36px; border-radius: 6px; display: block; margin: 0 auto 3px; }
+  .slot .why { color: var(--dim); font-size: 11px; }
+  .it { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .it:last-child { border-bottom: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: #0f141b; border: 1px solid var(--line); border-radius: 12px; padding: 2px 9px; font-size: 13px; }
+  .chip button { background: none; border: 0; color: var(--dim); padding: 0 0 0 4px; cursor: pointer; }
+  .trait { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; }
+  .trait.on b { color: var(--gold); }
+  input[type=text] { background: #0f141b; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 14px; }
+  .empty { color: var(--dim); font-size: 13px; font-style: italic; }
+  .warn { color: var(--warn); font-size: 13px; }
+  #debug { display: none; padding: 0 14px 14px; } #debug img { max-width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="stat"><span>Stage</span><b id="stage">–</b></div>
+  <div class="stat gold"><span>Gold</span><b id="gold">–</b></div>
+  <div class="stat"><span>Interest</span><b id="interest">–</b></div>
+  <div class="stat"><span>Level</span><b id="level">–</b></div>
+  <div class="stat hp"><span>HP (you set)</span><input id="hp" type="number" min="0" max="100" placeholder="100"></div>
+  <div class="stat"><span>Shop odds 1/2/3/4/5</span><b id="odds" style="font-size:15px">–</b></div>
+  <div class="spacer"></div>
+  <div class="reader"><i class="dot" id="dot"></i><span id="reader">starting…</span></div>
+  <button id="newgame" title="Clear your units and items for a new game">New game</button>
+  <button id="dbg" title="Show what the app sees on your screen">Debug view</button>
+</header>
+<div id="debug"><p class="small">Yellow boxes = where the app reads. If a box is off, run <code>calibrate.bat</code>.</p><img id="dbgimg" alt=""></div>
+<main>
+  <section>
+    <h2>Do now</h2>
+    <div id="pivot"></div>
+    <ul class="tips" id="tips"></ul>
+  </section>
+
+  <section>
+    <h2>Your comp</h2>
+    <div id="target"></div>
+    <div class="row" style="margin-top:10px">
+      <select id="lock"><option value="">Auto-pick the best comp</option></select>
+    </div>
+    <div class="alts" id="alts"></div>
+    <div id="problems" class="warn"></div>
+  </section>
+
+  <section>
+    <h2>Items</h2>
+    <div id="items"></div>
+    <h2 style="margin-top:14px">Shop</h2>
+    <div class="shop" id="shop"></div>
+  </section>
+
+  <section>
+    <h2>Your units <span class="small" style="text-transform:none;letter-spacing:0">(bought units are added automatically; fix them here)</span></h2>
+    <div class="chips" id="board"></div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="addunit" list="champlist" placeholder="Add a unit…">
+      <label class="small"><input type="checkbox" id="autotrack"> auto-add bought units</label>
+    </div>
+    <h2 style="margin-top:14px">Extra items <span class="small" style="text-transform:none;letter-spacing:0">(if the reader misses one)</span></h2>
+    <div class="chips" id="extraitems"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="additem" list="itemlist" placeholder="Add an item…"></div>
+    <h2 style="margin-top:14px">Traits</h2>
+    <div id="traits"></div>
+  </section>
+</main>
+<datalist id="champlist"></datalist><datalist id="itemlist"></datalist>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let DATA = null, champByName = {}, itemByName = {}, lastLockOptions = "";
+
+async function post(body) {
+  await fetch("/api/manual", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  refresh();
+}
+const img = (url, cls = "") => url ? `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()">` : "";
+
+async function loadData() {
+  DATA = await (await fetch("/api/data")).json();
+  for (const c of DATA.champions) champByName[c.name] = c;
+  for (const i of DATA.items) itemByName[i.name] = i;
+  $("champlist").innerHTML = DATA.champions.map(c => `<option value="${esc(c.name)}">${c.cost}g · ${esc(c.traits.join(", "))}</option>`).join("");
+  $("itemlist").innerHTML = DATA.items.map(i => `<option value="${esc(i.name)}">`).join("");
+}
+
+function unitChip(name, opts = {}) {
+  const c = champByName[name] || {};
+  return `<span class="unit cost${c.cost || 1} ${opts.have ? "have" : ""} ${opts.carry ? "carry" : ""}" title="${esc((c.traits || []).join(", "))}">${img(c.icon)}${esc(name)}</span>`;
+}
+
+function render(s) {
+  const st = s.status || {};
+  $("stage").textContent = st.stage ?? "–";
+  $("gold").textContent = st.gold ?? "–";
+  $("interest").textContent = st.interest != null ? `+${st.interest}` : "–";
+  $("level").textContent = st.level != null ? st.level + (st.xp ? ` · ${st.xp[0]}/${st.xp[1]}` : "") : "–";
+  $("odds").textContent = st.odds ? st.odds.join("/") : "–";
+  if (document.activeElement !== $("hp")) $("hp").value = s.manual.hp ?? "";
+  $("autotrack").checked = !!s.manual.auto_track;
+
+  const r = s.reader || {};
+  $("dot").className = "dot " + (r.status === "reading" ? "ok" : r.status === "error" ? "err" : "wait");
+  $("reader").textContent = `${r.demo ? "DEMO · " : ""}${r.status}${r.engine ? " · " + r.engine : ""}${r.errors?.length ? " · " + r.errors[0] : ""}`;
+
+  // Tips
+  $("pivot").innerHTML = s.pivot ? `<div class="pivot"><b>${esc(s.pivot.text)}</b><div class="small">${s.pivot.keep.length ? "Keep: " + esc(s.pivot.keep.join(", ")) : ""}</div></div>` : "";
+  $("tips").innerHTML = s.tips.length ? s.tips.map(t => `<li class="tip p${t.priority}"><div class="t">${esc(t.text)}</div>${t.why ? `<div class="w">${esc(t.why)}</div>` : ""}</li>`).join("")
+                                      : `<li class="empty">Waiting for the game…</li>`;
+
+  // Target comp
+  const T = s.target;
+  if (T) {
+    const have = new Set(T.have);
+    $("target").innerHTML = `
+      <div class="row" style="justify-content:space-between"><h3>${esc(T.name)}</h3><span class="tag ${T.source === "yours" ? "yours" : ""}">${T.source === "yours" ? "your list" : "auto"}</span></div>
+      <div class="bar"><i style="width:${Math.min(100, T.score)}%"></i></div><div class="score">fit ${T.score}/100 · ${esc(Object.entries(T.traits).map(([k, v]) => v + " " + k).join(" · "))}</div>
+      <div class="units">${T.units.map(u => unitChip(u, {have: have.has(u), carry: u === T.carry})).join("")}</div>
+      ${T.carry ? `<div class="small">Carry <b style="color:var(--text)">${esc(T.carry)}</b>: ${esc(T.carry_items.join(", "))}</div>` : ""}
+      ${T.tank ? `<div class="small">Tank <b style="color:var(--text)">${esc(T.tank)}</b>: ${esc(T.tank_items.join(", "))}</div>` : ""}
+      ${T.in_shop.length ? `<div class="small" style="color:var(--good)">In shop now: ${esc(T.in_shop.join(", "))}</div>` : ""}`;
+  } else $("target").innerHTML = `<div class="empty">No comps loaded.</div>`;
+  $("alts").innerHTML = s.comps.filter(c => !T || c.name !== T.name).slice(0, 4).map(c =>
+    `<div class="alt" data-comp="${esc(c.name)}"><span>${esc(c.name)} <span class="tag ${c.source === "yours" ? "yours" : ""}">${c.source === "yours" ? "yours" : "auto"}</span></span><span class="score">fit ${c.score}</span></div>`).join("");
+  document.querySelectorAll(".alt").forEach(el => el.onclick = () => post({locked_comp: el.dataset.comp}));
+  const opts = DATA ? DATA.comps.join("|") : "";
+  if (opts !== lastLockOptions) {
+    lastLockOptions = opts;
+    $("lock").innerHTML = `<option value="">Auto-pick the best comp</option>` + DATA.comps.map(n => `<option>${esc(n)}</option>`).join("");
+  }
+  $("lock").value = s.manual.locked_comp || "";
+  $("problems").innerHTML = s.comp_problems?.length ? "comps.txt: " + esc(s.comp_problems.slice(0, 3).join("; ")) : "";
+
+  // Items
+  const I = s.items;
+  let h = "";
+  h += `<div class="small">Components: ${I.components.length ? esc(I.components.join(", ")) : "none seen"}</div>`;
+  for (const b of I.build_now) h += `<div class="it">${img(b.icon)}<div><b>Build ${esc(b.item)}</b>${b.for ? ` → ${esc(b.for)}` : ""}<div class="small">${esc(b.from.join(" + "))} · ${esc(b.why)}</div></div></div>`;
+  for (const k of I.hold) h += `<div class="it"><div>Hold <b>${esc(k.component)}</b><div class="small">${esc(k.why)}</div></div></div>`;
+  if (I.want.length) h += `<div class="small" style="margin-top:6px">Still need: ${esc(I.want.map(w => w.component + (w.count > 1 ? " ×" + w.count : "")).join(", "))}</div>`;
+  $("items").innerHTML = h;
+
+  // Shop
+  $("shop").innerHTML = [0, 1, 2, 3, 4].map(i => {
+    const x = s.shop[i];
+    if (!x) return `<div class="slot"><div class="empty">–</div></div>`;
+    return `<div class="slot ${x.verdict} cost${x.cost}" title="${esc(x.why)}">${img(x.icon)}<b>${esc(x.name)}</b> <span class="small">${x.cost}g</span><div class="verdict">${x.verdict.toUpperCase()}</div><div class="why">${esc(x.why)}</div></div>`;
+  }).join("");
+
+  // Units / items / traits
+  $("board").innerHTML = s.manual.board.length ? s.manual.board.map(u => `<span class="chip">${esc(u)}<button data-u="${esc(u)}" title="remove">×</button></span>`).join("") : `<span class="empty">none yet</span>`;
+  document.querySelectorAll("[data-u]").forEach(b => b.onclick = () => post({remove_unit: b.dataset.u}));
+  $("extraitems").innerHTML = s.manual.extra_items.map(u => `<span class="chip">${esc(u)}<button data-i="${esc(u)}">×</button></span>`).join("");
+  document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => post({remove_item: b.dataset.i}));
+  $("traits").innerHTML = s.traits.length ? s.traits.map(t => `<div class="trait ${t.active ? "on" : ""}"><span>${esc(t.name)}</span><span><b>${t.count}</b>${t.next ? ` <span class="small">/ ${t.next}</span>` : ""}</span></div>`).join("") : `<div class="empty">none seen</div>`;
+}
+
+async function refresh() {
+  try {
+    const s = await (await fetch("/api/state")).json();
+    render(s);
+    if ($("debug").style.display === "block") $("dbgimg").src = "/api/debug.png?t=" + Date.now();
+  } catch (e) { $("reader").textContent = "app not running?"; $("dot").className = "dot err"; }
+}
+
+$("hp").onchange = () => post({hp: $("hp").value});
+$("lock").onchange = () => post({locked_comp: $("lock").value});
+$("autotrack").onchange = () => post({auto_track: $("autotrack").checked});
+$("newgame").onclick = () => confirm("Start a new game? This clears your units and extra items.") && post({new_game: true});
+$("dbg").onclick = () => { const d = $("debug"); d.style.display = d.style.display === "block" ? "none" : "block"; refresh(); };
+$("addunit").onchange = () => { if (champByName[$("addunit").value]) post({add_unit: $("addunit").value}); $("addunit").value = ""; };
+$("additem").onchange = () => { if (itemByName[$("additem").value]) post({add_item: $("additem").value}); $("additem").value = ""; };
+
+loadData().then(refresh);
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>
