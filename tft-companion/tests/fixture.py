@@ -73,5 +73,8 @@ def build():
     ]
     sd = {"mutator": "TFTSet99", "name": "Testing Grounds", "number": 99, "champions": champs, "traits": traits}
     old = {"mutator": "TFTSet98", "name": "Old Set", "number": 98, "champions": champs[:3], "traits": traits[:2]}
+    # A future set already in the file, roles not filled in yet: must be skipped.
+    nxt = {"mutator": "TFTSet100", "name": "Next", "number": 100,
+           "champions": [dict(c, role=None) for c in champs], "traits": traits}
     event = {"mutator": "TFTTurbo", "name": "Hyper Roll", "number": 100, "champions": champs[:2], "traits": traits[:1]}
-    return {"items": items, "setData": [old, sd, event], "sets": {}}
+    return {"items": items, "setData": [old, sd, nxt, event], "sets": {}}

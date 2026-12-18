@@ -31,6 +31,11 @@ def test_picks_newest_standard_set(gd):
     assert len(gd.champions) == 16
 
 
+def test_set_override():
+    assert datamod.parse(build(), set_number=100).set_number == 100
+    assert datamod.parse(build(), set_number=98).set_number == 98
+
+
 def test_items_parsed_and_noise_dropped(gd):
     names = {i.name for i in gd.items.values()}
     assert "Infinity Edge" in names and "Sorcerer Emblem" in names

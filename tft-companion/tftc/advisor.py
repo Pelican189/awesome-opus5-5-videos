@@ -281,7 +281,7 @@ class Advisor:
                 why += " Not enough gold."
             shop_out.append({"name": ch.name, "cost": ch.cost, "icon": ch.icon, "buy": verdict == "buy",
                              "verdict": verdict, "why": why})
-        buys = [s["name"] for s in shop_out if s and s["buy"]]
+        buys = list(dict.fromkeys(s["name"] for s in shop_out if s and s["buy"]))
         if buys:
             tips.append(_tip(1, "shop", "Buy: " + ", ".join(buys), "These fit your comp or upgrade units you own."))
 
@@ -294,7 +294,7 @@ class Advisor:
             trait_out.append({"name": t, "count": n, "active": tr.active_breakpoint(n),
                               "next": tr.next_breakpoint(n), "icon": tr.icon})
             nb = tr.next_breakpoint(n)
-            if nb and nb - n == 1 and tcomp and t in tcomp.target_traits(d):
+            if nb and nb - n == 1 and tcomp and t in tcomp.target_traits(d) and sum(x["kind"] == "trait" for x in tips) < 2:
                 tips.append(_tip(3, "trait", f"One more {t} activates {t} {nb}.", "Look for it in shop."))
 
         if pivot:

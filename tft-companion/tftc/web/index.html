@@ -87,6 +87,7 @@
   <div class="stat hp"><span>HP (you set)</span><input id="hp" type="number" min="0" max="100" placeholder="100"></div>
   <div class="stat"><span>Shop odds 1/2/3/4/5</span><b id="odds" style="font-size:15px">–</b></div>
   <div class="spacer"></div>
+  <div class="reader" id="setname" title="Wrong set? Set &quot;set_number&quot; in config.json"></div>
   <div class="reader"><i class="dot" id="dot"></i><span id="reader">starting…</span></div>
   <button id="newgame" title="Clear your units and items for a new game">New game</button>
   <button id="dbg" title="Show what the app sees on your screen">Debug view</button>
@@ -146,6 +147,7 @@ const img = (url, cls = "") => url ? `<img class="${cls}" src="${esc(url)}" alt=
 async function loadData() {
   DATA = await (await fetch("/api/data")).json();
   for (const c of DATA.champions) champByName[c.name] = c;
+  $("setname").textContent = DATA.set.name;
   for (const i of DATA.items) itemByName[i.name] = i;
   $("champlist").innerHTML = DATA.champions.map(c => `<option value="${esc(c.name)}">${c.cost}g · ${esc(c.traits.join(", "))}</option>`).join("");
   $("itemlist").innerHTML = DATA.items.map(i => `<option value="${esc(i.name)}">`).join("");

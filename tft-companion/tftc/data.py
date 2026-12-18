@@ -206,17 +206,27 @@ def download(force: bool = False) -> dict:
     return raw
 
 
+def _role_share(entry: dict) -> float:
+    champs = [c for c in entry.get("champions", []) if c.get("traits")]
+    return sum(1 for c in champs if c.get("role")) / len(champs) if champs else 0.0
+
+
 def _pick_set(raw: dict, set_number: int | None):
-    """Choose the live set: the highest-numbered standard (non-event) set."""
+    """Choose the live set: the newest standard set (no Pairs/Turbo/PvE/event
+    variants). The data file often ships the NEXT set before it goes live, with
+    most champion roles still blank, so a set needs roles filled in to count."""
     entries = raw.get("setData") or []
     if not entries and raw.get("sets"):
         entries = [dict(v, number=int(k)) for k, v in raw["sets"].items()]
-    std = [e for e in entries if re.fullmatch(r"TFTSet\d+(_Stage2)?", e.get("mutator", "")) or not e.get("mutator")]
+    std = [e for e in entries if re.fullmatch(r"TFTSet\d+(_Stage2)?", e.get("mutator", ""))]
     pool = std or entries
     if set_number is not None:
-        pool = [e for e in pool if int(e.get("number", -1)) == set_number] or pool
-    # Prefer the newest set; for a mid-set update (e.g. TFTSet10_Stage2) prefer the later stage.
-    return max(pool, key=lambda e: (int(e.get("number", 0)), e.get("mutator", "")))
+        chosen = [e for e in pool if int(e.get("number", -1)) == int(set_number)]
+        if chosen:
+            return max(chosen, key=lambda e: e.get("mutator", ""))
+    ready = [e for e in pool if _role_share(e) >= 0.6] or pool
+    # For a mid-set update (e.g. TFTSet7_Stage2) prefer the later stage.
+    return max(ready, key=lambda e: (int(e.get("number", 0)), e.get("mutator", "")))
 
 
 def parse(raw: dict, set_number: int | None = None) -> GameData:
@@ -237,6 +247,8 @@ def parse(raw: dict, set_number: int | None = None) -> GameData:
     champs = []
     seen = set()
     for c in s.get("champions", []):
+        if "(" in (c.get("name") or ""):
+            continue  # variants like "Lux (Solar)" share the base unit's shop card
         tr = [x for x in (c.get("traits") or []) if x in trait_names]
         cost = int(c.get("cost") or 0)
         name = c.get("name") or ""
@@ -279,7 +291,7 @@ def parse(raw: dict, set_number: int | None = None) -> GameData:
     for it in by_recipe.values():
         items[it.api] = it
 
-    return GameData(num, s.get("name", f"Set {num}"), champs, traits, list(items.values()))
+    return GameData(num, f"Set {num}", champs, traits, list(items.values()))
 
 
 def load(force: bool = False, set_number: int | None = None) -> GameData:
